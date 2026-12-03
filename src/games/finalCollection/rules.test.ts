@@ -112,7 +112,7 @@ describe('18 complete games and truthful catalog capabilities',()=>{
   const alternative = id==='lanternas' ? [3,5,10,12] : [2,4,11,13];
   expect(won(id,Array.from({length:16},(_,i)=>Number(alternative.includes(i))))).toBe(true);
  });
- for(const [id,expected] of [['hitori',[2,3,4]],['mosaico',[6,7,8]],['trilha-soma',[5,6,7]]] as const)it(`${id} training levels are unfinished and require increasing moves`,()=>{
+ for(const [id,expected] of [['hitori',[2,3,4]],['mosaico',[6,7,8]],['trilha-soma',[5,6,7]],['kakurasu',[6,7,8]],['termometros',[8,9,10]],['aquarios',[4,6,8]]] as const)it(`${id} training levels are unfinished and require increasing moves`,()=>{
   const levels:TrainingLevel[]=['easy','normal','hard'];
   const starts=levels.map(level=>initial(id,level));
   for(const start of starts){
@@ -129,4 +129,14 @@ describe('18 complete games and truthful catalog capabilities',()=>{
   }
   expect(minima).toEqual(expected);
  },20000);
+ for(const level of ['easy','normal','hard'] as TrainingLevel[])it(`filling training starts from the bottom at ${level}`,()=>{
+  const thermometers=initial('termometros',level).cells;
+  expect(thermometers.every((v,i)=>!v||i>=12||!!thermometers[i+4])).toBe(true);
+  const aquariums=initial('aquarios',level).cells;
+  for(const i of [0,2,8,10]){
+   expect(aquariums[i]).toBe(aquariums[i+1]);
+   expect(aquariums[i+4]).toBe(aquariums[i+5]);
+   expect(aquariums[i]).toBeLessThanOrEqual(aquariums[i+4]);
+  }
+ });
 });
