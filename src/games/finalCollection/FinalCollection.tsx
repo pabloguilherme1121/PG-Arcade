@@ -7,7 +7,7 @@ export default function FinalCollection({gameId,record,onRecord}:{gameId:FinalId
  const [state,setState]=useState(()=>initial(gameId)),[paint,setPaint]=useState(1);
  const [mode,setMode]=useState<'classic'|'training'>('classic');
  const [level,setLevel]=useState<TrainingLevel>('normal');
- const hasTraining=['panquecas','sapos','baldes','mochila','lanternas','constelacao'].includes(gameId);
+ const hasTraining=['panquecas','sapos','baldes','mochila','lanternas','constelacao','hitori','mosaico','trilha-soma'].includes(gameId);
  const training=hasTraining&&mode==='training';
  const win=won(gameId,state.cells,training?level:undefined),game=finalGames.find(g=>g.id===gameId)!;
  useEffect(()=>{if(!training&&win&&score(state)>record)onRecord(score(state))},[training,win,state,record,onRecord]);
@@ -32,7 +32,7 @@ export default function FinalCollection({gameId,record,onRecord}:{gameId:FinalId
   {hasTraining&&<div className="final-actions" role="group" aria-label={`Configurações de ${game.name}`}>
    <label>Modo <select value={mode} onChange={e=>{const next=e.target.value as 'classic'|'training';setMode(next);setState(initial(gameId,next==='training'?level:undefined))}}><option value="classic">Clássico</option><option value="training">Treino</option></select></label>
    {training&&<label>Dificuldade <select value={level} onChange={e=>{const next=e.target.value as TrainingLevel;setLevel(next);setState(initial(gameId,next))}}><option value="easy">Iniciante</option><option value="normal">Normal</option><option value="hard">Avançado</option></select></label>}
-   <span>{training?(gameId==='sapos'?'Treino sem recorde; os níveis começam em posições diferentes.':gameId==='baldes'?`Treino sem recorde; meta: ${bucketTarget(level)} L no balde de 5 L.`:gameId==='mochila'?'Treino sem recorde; cada nível muda a capacidade e o valor ótimo.':gameId==='lanternas'||gameId==='constelacao'?'Treino sem recorde; os níveis começam com diferentes quantidades de peças já colocadas.':'Treino sem recorde; cada nível tem uma pilha diferente.'):'Clássico registra pontos no desafio original.'}</span>
+   <span>{training?(gameId==='sapos'?'Treino sem recorde; os níveis começam em posições diferentes.':gameId==='baldes'?`Treino sem recorde; meta: ${bucketTarget(level)} L no balde de 5 L.`:gameId==='mochila'?'Treino sem recorde; cada nível muda a capacidade e o valor ótimo.':gameId==='panquecas'?'Treino sem recorde; cada nível tem uma pilha diferente.':'Treino sem recorde; os níveis começam com diferentes quantidades de casas marcadas, que podem ser alteradas.'):'Clássico registra pontos no desafio original.'}</span>
   </div>}
   <div className="final-stats" role="status" aria-live="polite"><span>Jogadas: {state.moves}</span>{!training&&<span>Recorde: {Math.max(record,win?score(state):0)}</span>}{win&&<strong>{training?'Vitória! Treino concluído.':`Vitória! ${score(state)} pontos`}</strong>}</div>
   {marginal&&<div className="final-clues"><p>Linhas: {totals.rows.join(' · ')}</p>{gameId!=='termometros'&&<p>Colunas: {totals.cols.join(' · ')}</p>}{gameId==='kakurasu'&&<small>Pesos de posição: 1, 2, 3, 4</small>}</div>}
