@@ -3,7 +3,7 @@ import { finalGames, type FinalId } from '../../lib/finalCatalog';
 import { games } from '../../lib/catalog';
 import { gameHelp } from '../../lib/gameHelp';
 import { gameCapabilities } from '../../lib/gameCapabilities';
-import { initial, act, won, solutions, undo, weights, values, score, type State } from './rules';
+import { initial, act, won, solutions, undo, weights, values, score, type State, type TrainingLevel } from './rules';
 export function solve(id:FinalId):number[]{
  const queue:{state:State;path:number[]}[]=[{state:initial(id),path:[]}],seen=new Set<string>();
  for(let n=0;n<queue.length&&n<10000;n++){
@@ -43,5 +43,46 @@ describe('18 complete games and truthful catalog capabilities',()=>{
  it('invalid domino overlap and touching stars do not win',()=>{
   expect(won('dominosa',Array(24).fill(1))).toBe(false);
   expect(won('constelacao',Array.from({length:16},(_,i)=>Number(i%5===0)))).toBe(false);
+ });
+ it('pancake training levels are solvable and require progressively more flips',()=>{
+  const levels:TrainingLevel[]=['easy','normal','hard'];
+  const shortest=levels.map(level=>{
+   const queue=[{state:initial('panquecas',level),steps:0}],seen=new Set<string>();
+   for(const {state,steps} of queue){
+    if(won('panquecas',state.cells))return steps;
+    for(const flip of [2,3,4]){const next=act('panquecas',state,flip),key=next.cells.join(',');if(!seen.has(key)){seen.add(key);queue.push({state:next,steps:steps+1})}}
+   }
+   throw Error(`Unsolvable pancake level: ${level}`);
+  });
+  expect(shortest).toEqual([1,3,4]);
+  expect(initial('panquecas').cells).toEqual([3,1,4,2]);
+ });
+ it('frog training levels are reachable and require progressively more legal moves',()=>{
+  const levels:TrainingLevel[]=['easy','normal','hard'];
+  const shortest=levels.map(level=>{
+   const queue=[{state:initial('sapos',level),steps:0}],seen=new Set<string>();
+   for(const {state,steps} of queue){
+    if(won('sapos',state.cells))return steps;
+    for(let cell=0;cell<5;cell++){const next=act('sapos',state,cell),key=next.cells.join(',');if(!seen.has(key)){seen.add(key);queue.push({state:next,steps:steps+1})}}
+   }
+   throw Error(`Unsolvable frog level: ${level}`);
+  });
+  expect(shortest).toEqual([2,4,8]);
+  expect(initial('sapos').cells).toEqual([1,1,0,-1,-1]);
+ });
+ it('bucket training has distinct solvable targets and retains the classic four-litre goal',()=>{
+  const levels:TrainingLevel[]=['easy','normal','hard'];
+  const shortest=levels.map(level=>{
+   const queue=[{state:initial('baldes'),steps:0}],seen=new Set<string>();
+   for(const {state,steps} of queue){
+    if(won('baldes',state.cells,level))return steps;
+    for(let action=0;action<6;action++){const next=act('baldes',state,action,1,level),key=next.cells.join(',');if(!seen.has(key)){seen.add(key);queue.push({state:next,steps:steps+1})}}
+   }
+   throw Error(`Unsolvable bucket level: ${level}`);
+  });
+  expect(shortest).toEqual([1,2,6]);
+  expect(won('baldes',[0,4])).toBe(true);
+  expect(won('baldes',[0,4],'hard')).toBe(false);
+  expect(act('baldes',{cells:[0,4],moves:0,history:[]},3,1,'hard').cells).toEqual([0,0]);
  });
 });

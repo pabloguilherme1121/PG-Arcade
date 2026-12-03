@@ -10,6 +10,8 @@ export function scopedRecordLabel(key: string) {
   const casualModes: Record<string, string> = { treino: 'Treino · 5 rodadas', classico: 'Clássico · 10 rodadas', maratona: 'Maratona · 15 rodadas' };
   const detail = game === 'links' ? `${['Iniciante', 'Normal', 'Avançado'][Number(variant.at(-1))]} · ${variant.startsWith('paths2-') ? 'Trilhas ampliadas' : 'Regras anteriores'}`
     : game === 'slideblock' && variant !== '1' ? `${['Iniciante', 'Normal', 'Avançado'][Number(variant.at(-1))]} · ${variant.startsWith('traffic2-') ? 'Novo percurso' : 'Percurso anterior'}`
+    : game === 'twentyfour' && variant !== '1' ? `${['Iniciante', 'Normal', 'Avançado'][Number(variant.at(-1))]} · ${variant.startsWith('numbers2-') ? 'Novos conjuntos' : 'Conjuntos anteriores'}`
+    : game === 'stroop' && variant !== '1' ? `${['Iniciante', 'Normal', 'Avançado'][Number(variant.at(-1))]} · ${variant.startsWith('palette2-') ? 'Nova paleta' : 'Paleta anterior'}`
     : family === 'logic' ? `${levels[variant.split('-')[0]]} · ${logicModes[variant.split('-')[1]]}`
     : family === 'action' ? `${levels[variant.split('-')[0]]} · ${variant.endsWith('-mission') ? 'Missão' : 'Resistência'}`
     : family === 'casual' ? `${levels[variant.split('-')[0]]} · ${casualModes[variant.split('-')[1]]}`

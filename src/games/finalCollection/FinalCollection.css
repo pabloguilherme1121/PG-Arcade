@@ -37,3 +37,7 @@ html[data-arcade-contrast=true] .final-puzzle { background: #000; box-shadow: no
 html[data-arcade-contrast=true] .final-puzzle :is(.final-stats,.final-clues) { background: #000; border-color: #fff; }
 html[data-arcade-contrast=true] .final-puzzle :is(.final-cell,.final-actions button,.final-dominos button) { background: #000; color: #fff; border-color: #fff; box-shadow: none; }
 html[data-arcade-contrast=true] .final-puzzle :is(.final-cell.marked,.final-actions button[aria-pressed=true],.final-dominos button[aria-pressed=true]) { background: #d7ff9f; color: #14220e; border-color: #fff; }
+.final-puzzle .final-actions label { display: grid; gap: 4px; flex: 1 1 130px; }
+.final-puzzle .final-actions select { min-height: 44px; width: 100%; padding: 8px; color: #fff; background: #243e4c; border: 1px solid #7896a6; border-radius: 10px; font-size: 16px; }
+.final-puzzle .final-actions select:focus-visible { outline: 3px solid #c9f65a; outline-offset: 3px; }
+html[data-arcade-contrast=true] .final-puzzle .final-actions select { background: #000; color: #fff; border-color: #fff; }
