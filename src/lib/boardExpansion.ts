@@ -377,7 +377,13 @@ export function newBoard(id: BoardId, difficulty = 1, seed = 1): BoardState {
   } else if (id === "slideblock") {
     s.size = 6;
     s.cells = Array(36).fill(0);
-    s.aux = [12, 2, 0, 3, 3, 1, 21, 2, 0];
+    // Preserve the normal layout; additional vehicles create distinct, solvable challenges.
+    const layouts = [
+      [12, 2, 0, 3, 3, 1],
+      [12, 2, 0, 3, 3, 1, 21, 2, 0],
+      [12, 2, 0, 3, 3, 1, 19, 2, 0, 10, 3, 1, 26, 2, 0],
+    ];
+    s.aux = layouts[difficulty] ?? layouts[1];
     s.aux.forEach((_, k) => {
       if (k % 3 === 0)
         for (let j = 0; j < s.aux[k + 1]; j++)

@@ -17,7 +17,7 @@ Para **cada** um dos 150 IDs oficiais, os dois navegadores Chromium e WebKit:
 
 - Abrem a rota própria do jogo, sem depender de apenas visualizar um cartão do catálogo.
 - Verificam que o título corresponde ao registro, que a arena correta carregou e que há pelo menos um controle do motor disponível.
-- Executam uma ação no controle próprio do jogo, quando existe botão de ação.
+- Executam um toque simulado no primeiro botão disponível do jogo, quando existe botão de ação; jogos sem botão são apenas inspecionados nessa etapa.
 - Rejeitam erros JavaScript visíveis via `pageerror`.
 - Inspecionam rolagem horizontal indevida em 390 e 320 pixels CSS.
 
@@ -25,7 +25,7 @@ Há um teste adicional de integridade para exatamente 150 IDs sem duplicação p
 
 ## Resultado da primeira rodada
 
-Em 2 de novembro de 2026, execução local no Windows com Node.js 24: **302 de 302 testes aprovados** (151 por navegador). Nenhuma falha encontrada por esse teste.
+Em 2 de novembro de 2026, execução local no Windows com Node.js 24: **302 de 302 testes aprovados** (151 por navegador). Essa execução histórica utilizou clique de mouse; não comprova a interação por toque acrescentada posteriormente.
 
 ## Limitações importantes
 

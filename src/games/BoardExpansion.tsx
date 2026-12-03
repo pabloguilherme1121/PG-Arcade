@@ -52,7 +52,9 @@ export default function BoardExpansion({ gameId, record: legacyRecord, onRecord:
     [history, setHistory] = useState<BoardState[]>([]),
     [paused, setPaused] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [record, onRecord] = useScopedRecord(gameId === "links" ? `paths2-${difficulty}` : String(difficulty), legacyRecord, saveLegacy);
+  const recordVariant = gameId === "links" ? `paths2-${difficulty}`
+    : gameId === "slideblock" && difficulty !== 1 ? `traffic2-${difficulty}` : String(difficulty);
+  const [record, onRecord] = useScopedRecord(recordVariant, legacyRecord, saveLegacy);
   const [focused, setFocused] = useState(0);
   const [changed, setChanged] = useState<number[]>([]);
   const board = useRef<HTMLDivElement>(null),
@@ -189,7 +191,7 @@ export default function BoardExpansion({ gameId, record: legacyRecord, onRecord:
           Dificuldade
           <select
             aria-label="Dificuldade"
-            aria-describedby={puzzleDifficultyDescriptions[gameId] ? 'board-difficulty-description' : undefined}
+            aria-describedby={puzzleDifficultyDescriptions[gameId] || gameId === 'slideblock' ? 'board-difficulty-description' : undefined}
             value={difficulty}
             onChange={(e) => reset(Number(e.target.value), seed)}
           >
@@ -206,6 +208,7 @@ export default function BoardExpansion({ gameId, record: legacyRecord, onRecord:
         </button>
       </div>
       {puzzleDifficultyDescriptions[gameId] && <p id="board-difficulty-description">{puzzleDifficultyDescriptions[gameId][difficulty]}</p>}
+      {gameId === 'slideblock' && <p id="board-difficulty-description">{['Um veículo bloqueia a saída.', 'Um segundo veículo dificulta a passagem.', 'Mais veículos exigem reorganizar o espaço.'][difficulty]}</p>}
       {gameId === "links" && difficulty === 2 && !expanded && <p className="links-touch-hint">Casas pequenas? Use Ampliar tabuleiro para tocar com mais precisão e deslize dentro dele para ver as outras casas.</p>}
       <div className="new-hud">
         <span>

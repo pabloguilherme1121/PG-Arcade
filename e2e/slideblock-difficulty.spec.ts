@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test';
+
+for (const width of [320, 390]) test(`Saída Livre plays its beginner layout and changes challenges at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('pg-arcade-progress-v1', JSON.stringify({ recordsV2: { 'slideblock|free|0': 1900, 'slideblock|free|1': 1600 } })));
+  await page.goto('./#/jogar/slideblock');
+  const game = page.locator('.board-expansion');
+  const level = game.getByLabel('Dificuldade', { exact: true });
+  const grid = game.locator('.grid-slideblock');
+  const cells = grid.locator('button');
+  await level.selectOption('0');
+  await expect(level).toHaveAccessibleDescription('Um veículo bloqueia a saída.');
+  await expect(game.locator('.new-hud strong').nth(1)).toHaveText('0');
+  await expect(grid.locator('[data-value="3"]')).toHaveCount(0);
+  await cells.nth(3).click();
+  for (let i = 0; i < 3; i++) await game.getByRole('button', { name: 'Deslizar ↓' }).click();
+  await cells.nth(12).click();
+  for (let i = 0; i < 4; i++) await game.getByRole('button', { name: 'Deslizar →' }).click();
+  await expect(game.locator('.new-status')).toHaveText('Desafio concluído!');
+  await expect(game.locator('.new-hud strong').nth(1)).not.toHaveText('0');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pg-arcade-progress-v1')!));
+  expect(saved.recordsV2['slideblock|free|0']).toBe(1900);
+  expect(saved.recordsV2['slideblock|free|traffic2-0']).toBeGreaterThan(0);
+  await level.selectOption('1');
+  await expect(game.locator('.new-hud strong').nth(1)).toHaveText('1600');
+  await expect(cells.nth(21)).toHaveAttribute('data-value', '3');
+  await level.selectOption('2');
+  await expect(grid.locator('[data-value="5"]')).toHaveCount(2);
+  await expect(game.locator('.new-status')).not.toHaveText('Desafio concluído!');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
