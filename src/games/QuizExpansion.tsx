@@ -7,6 +7,8 @@ import {
   question,
   selectedWord,
   wordDifficultyDescriptions,
+  twentyFourDifficultyDescriptions,
+  stroopDifficultyDescriptions,
   hangmanMistakeLimits,
 } from "../lib/quizExpansion";
 import { newGamesWithHelp as newGames } from "../lib/newCatalogFull";
@@ -39,17 +41,21 @@ export default function QuizExpansion({
     [start, setStart] = useState(-1),
     [marks, setMarks] = useState<number[]>([]),
     [hidden, setHidden] = useState(false);
+  const [stroopMode, setStroopMode] = useState<'precision' | 'practice'>('precision');
   const awarded = useRef(false),
     lock = useRef(false),
     q = useMemo(() => question(gameId, difficulty, seed, round), [gameId, difficulty, seed, round]),
     meta = newGames.find((g) => g.id === gameId)!;
-  const [record, onRecord] = useScopedRecord(String(difficulty), legacyRecord, saveLegacy);
+  const variant = gameId === 'twentyfour' && difficulty !== 1 ? `numbers2-${difficulty}`
+    : gameId === 'stroop' && difficulty !== 1 ? `palette2-${difficulty}` : String(difficulty);
+  const [record, onRecord] = useScopedRecord(variant, legacyRecord, saveLegacy);
   const mistakeLimit = hangmanMistakeLimits[difficulty];
   const [dragPath,setDragPath]=useState<number[]>([]);
   const [picked,setPicked]=useState(''), [exactAnswers,setExactAnswers]=useState(0), [lastPoints,setLastPoints]=useState(0);
   const nextAction=useRef<HTMLButtonElement>(null), prompt=useRef<HTMLHeadingElement>(null);
   const special = ["hangman", "wordsearch"].includes(gameId),
-    done = special ? answered : round === 9 && answered;
+    practice = gameId === 'stroop' && stroopMode === 'practice',
+    done = special ? answered : !practice && round === 9 && answered;
   const pause = useCallback(() => setPaused(true), []);
   useAutoPause(pause);
   useEffect(()=>{if(answered && !special) nextAction.current?.focus({preventScroll:true});},[answered,special]);
@@ -180,7 +186,7 @@ export default function QuizExpansion({
           Dificuldade
           <select
             aria-label="Dificuldade"
-            aria-describedby={['wordsearch', 'hangman', 'anagram'].includes(gameId) ? 'quiz-difficulty-description' : undefined}
+            aria-describedby={['wordsearch', 'hangman', 'anagram', 'twentyfour', 'stroop'].includes(gameId) ? 'quiz-difficulty-description' : undefined}
             value={difficulty}
             onChange={(e) => reset(Number(e.target.value))}
           >
@@ -189,6 +195,14 @@ export default function QuizExpansion({
             <option value={2}>Avançado</option>
           </select>
         </label>
+        {gameId === 'stroop' && <label>
+          Modo
+          <select aria-label="Modo de Cor em Conflito" aria-describedby="stroop-mode-description" value={stroopMode}
+            onChange={e => { setStroopMode(e.target.value as 'precision' | 'practice'); reset(); }}>
+            <option value="precision">Precisão</option>
+            <option value="practice">Treino</option>
+          </select>
+        </label>}
         <button onClick={() => reset(difficulty, seed + 1)}>
           Novo desafio
         </button>
@@ -198,7 +212,7 @@ export default function QuizExpansion({
           Pontos <strong>{score}</strong>
         </span>
         <span>
-          Recorde <strong>{record}</strong>
+          {practice ? <>Treino <strong>sem recorde</strong></> : <>Recorde <strong>{record}</strong></>}
         </span>
         {!special && (
           <span>
@@ -209,11 +223,11 @@ export default function QuizExpansion({
           Rodada{" "}
           <strong>
             {special ? 1 : round + 1}
-            {special ? "" : " / 10"}
+            {special || practice ? "" : " / 10"}
           </strong>
         </span>
       </div>
-      {!special && <div className="quiz-progress" role="progressbar" aria-label="Rodadas respondidas" aria-valuemin={0} aria-valuemax={10} aria-valuenow={round+Number(answered)}>
+      {!special && !practice && <div className="quiz-progress" role="progressbar" aria-label="Rodadas respondidas" aria-valuemin={0} aria-valuemax={10} aria-valuenow={round+Number(answered)}>
         <span>{round+Number(answered)} de 10 respondidas</span><span>{exactAnswers} {exactAnswers===1?'resposta exata':'respostas exatas'}</span>
         <div aria-hidden="true">{Array.from({length:10},(_,i)=><i key={i} data-complete={i<round+Number(answered)} data-current={i===round && !answered}/>)}</div>
       </div>}
@@ -223,6 +237,11 @@ export default function QuizExpansion({
       <div className="new-workspace">
         <div className="quiz-stage">
           {['hangman', 'anagram'].includes(gameId) && <p id="quiz-difficulty-description">{wordDifficultyDescriptions[difficulty]}{gameId === 'hangman' && ` Você pode errar ${mistakeLimit} vezes.`}</p>}
+          {gameId === 'twentyfour' && <p id="quiz-difficulty-description">{twentyFourDifficultyDescriptions[difficulty]}</p>}
+          {gameId === 'stroop' && <>
+            <p id="quiz-difficulty-description">{stroopDifficultyDescriptions[difficulty]}</p>
+            <p id="stroop-mode-description">{practice ? 'Treine quantas rodadas quiser; a pontuação não gera recorde.' : 'Complete dez rodadas para salvar o recorde.'} Trocar o modo reinicia a partida.</p>
+          </>}
           {paused ? (
             <div className="new-pause">
               <p>Desafio pausado.</p>
@@ -421,8 +440,7 @@ export default function QuizExpansion({
             <button onClick={() => reset()}>Reiniciar</button>
           </div>
           <p className="new-tip">
-            Use Tab e Enter ou toque nas respostas. A pontuação é salva ao
-            concluir a sessão.
+            Use Tab e Enter ou toque nas respostas. {practice ? 'O treino não salva recorde.' : 'A pontuação é salva ao concluir a sessão.'}
           </p>
         </aside>
       </div>

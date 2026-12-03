@@ -6,8 +6,9 @@ export function useImmersivePlayer(player: RefObject<HTMLDivElement | null>, rou
   const [native, setNative] = useState(false);
   const [viewport, setViewport] = useState(false);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const pending = useRef(false);
+  const pending = useRef<symbol | null>(null);
   const generation = useRef(0);
+  const nativeOwner = useRef<{ generation: number; element: HTMLElement } | null>(null);
   const active = native || viewport;
 
   useEffect(() => {
@@ -27,7 +28,10 @@ export function useImmersivePlayer(player: RefObject<HTMLDivElement | null>, rou
   }, [native, route]);
 
   useEffect(() => {
-    const change = () => setNative(document.fullscreenElement === player.current && !!player.current);
+    const change = () => {
+      if (nativeOwner.current && document.fullscreenElement !== nativeOwner.current.element) nativeOwner.current = null;
+      setNative(document.fullscreenElement === player.current && !!player.current);
+    };
     document.addEventListener("fullscreenchange", change);
     return () => document.removeEventListener("fullscreenchange", change);
   }, [player]);
@@ -35,10 +39,14 @@ export function useImmersivePlayer(player: RefObject<HTMLDivElement | null>, rou
   useEffect(() => {
     const element = player.current;
     generation.current++;
+    pending.current = null;
+    nativeOwner.current = null;
     setViewport(false);
     setNative(false);
     return () => {
       generation.current++;
+      pending.current = null;
+      nativeOwner.current = null;
       if (document.fullscreenElement === element && document.fullscreenElement)
         void document.exitFullscreen().catch(() => undefined);
     };
@@ -86,18 +94,22 @@ export function useImmersivePlayer(player: RefObject<HTMLDivElement | null>, rou
     const element = player.current;
     if (!element) return;
     const current = generation.current;
-    pending.current = true;
+    const request = Symbol("fullscreen request");
+    pending.current = request;
     try {
       if (!document.fullscreenEnabled || !element.requestFullscreen) throw new Error("viewport");
       await element.requestFullscreen();
+      if (generation.current === current && document.fullscreenElement === element)
+        nativeOwner.current = { generation: current, element };
       // A native request can settle after the user has left this route.
       // Release only our obsolete element; never another fullscreen owner.
-      if (generation.current !== current && document.fullscreenElement === element)
+      if (generation.current !== current && document.fullscreenElement === element &&
+          !(nativeOwner.current?.generation === generation.current && nativeOwner.current.element === element))
         await document.exitFullscreen().catch(() => undefined);
     } catch {
       if (generation.current === current) setViewport(true);
     } finally {
-      pending.current = false;
+      if (pending.current === request) pending.current = null;
     }
   }, [player, viewport]);
   return { active, viewport, toggle };
