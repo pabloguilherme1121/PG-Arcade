@@ -47,10 +47,16 @@ const pancakeTraining: Record<TrainingLevel, number[]> = {
 const frogTraining: Record<TrainingLevel, number[]> = {
   easy: [-1,0,1,-1,1], normal: [1,-1,0,-1,1], hard: [1,1,0,-1,-1],
 };
+// Start physical filling puzzles with complete layers, always from the bottom.
+const fillingHints: Partial<Record<FinalId, Record<TrainingLevel,number[]>>> = {
+  termometros: {easy:[12,13],normal:[12],hard:[]},
+  aquarios: {easy:[4,5,14,15],normal:[4,5],hard:[]},
+};
 export function initial(id:FinalId, training?:TrainingLevel):State {
   const hints = training ? {easy:2,normal:1,hard:0}[training] : 0;
   const cells=id==='baldes'?[0,0]:id==='panquecas'?[...(training ? pancakeTraining[training] : [3,1,4,2])]:id==='sapos'?[...(training ? frogTraining[training] : [1,1,0,-1,-1])]:id==='restos'?[0,0,0]:Array(id==='dominosa'?edges.length:id==='mochila'?5:16).fill(0);
-  if(['lanternas','constelacao','hitori','mosaico','trilha-soma'].includes(id))solutions[id]!.flatMap((value,index)=>value?[index]:[]).slice(0,hints).forEach(index=>{cells[index]=1});
+  if(['lanternas','constelacao','hitori','mosaico','trilha-soma','kakurasu'].includes(id))solutions[id]!.flatMap((value,index)=>value?[index]:[]).slice(0,hints).forEach(index=>{cells[index]=1});
+  if(training)fillingHints[id]?.[training].forEach(index=>{cells[index]=1});
   return {cells,moves:0,history:[]};
 }
 export const bucketTarget = (training?:TrainingLevel) => training ? {easy:5,normal:3,hard:1}[training] : 4;

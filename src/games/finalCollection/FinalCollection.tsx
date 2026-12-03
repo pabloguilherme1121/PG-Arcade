@@ -7,7 +7,7 @@ export default function FinalCollection({gameId,record,onRecord}:{gameId:FinalId
  const [state,setState]=useState(()=>initial(gameId)),[paint,setPaint]=useState(1);
  const [mode,setMode]=useState<'classic'|'training'>('classic');
  const [level,setLevel]=useState<TrainingLevel>('normal');
- const hasTraining=['panquecas','sapos','baldes','mochila','lanternas','constelacao','hitori','mosaico','trilha-soma'].includes(gameId);
+ const hasTraining=['panquecas','sapos','baldes','mochila','lanternas','constelacao','hitori','mosaico','trilha-soma','kakurasu','termometros','aquarios'].includes(gameId);
  const training=hasTraining&&mode==='training';
  const win=won(gameId,state.cells,training?level:undefined),game=finalGames.find(g=>g.id===gameId)!;
  useEffect(()=>{if(!training&&win&&score(state)>record)onRecord(score(state))},[training,win,state,record,onRecord]);
