@@ -112,4 +112,21 @@ describe('18 complete games and truthful catalog capabilities',()=>{
   const alternative = id==='lanternas' ? [3,5,10,12] : [2,4,11,13];
   expect(won(id,Array.from({length:16},(_,i)=>Number(alternative.includes(i))))).toBe(true);
  });
+ for(const [id,expected] of [['hitori',[2,3,4]],['mosaico',[6,7,8]],['trilha-soma',[5,6,7]]] as const)it(`${id} training levels are unfinished and require increasing moves`,()=>{
+  const levels:TrainingLevel[]=['easy','normal','hard'];
+  const starts=levels.map(level=>initial(id,level));
+  for(const start of starts){
+   expect(won(id,start.cells)).toBe(false);
+   const first=start.cells.indexOf(1);
+   if(first>=0)expect(act(id,start,first).cells[first]).toBe(0);
+  }
+  const minima=[Infinity,Infinity,Infinity];
+  // Exhaust every binary grid to check shortest completion, not just one known solution.
+  for(let mask=0;mask<65536;mask++){
+   const cells=Array.from({length:16},(_,i)=>(mask>>i)&1);
+   if(!won(id,cells))continue;
+   starts.forEach((start,i)=>{minima[i]=Math.min(minima[i],cells.reduce((sum,value,j)=>sum+Number(value!==start.cells[j]),0));});
+  }
+  expect(minima).toEqual(expected);
+ },20000);
 });

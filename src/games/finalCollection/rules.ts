@@ -50,7 +50,7 @@ const frogTraining: Record<TrainingLevel, number[]> = {
 export function initial(id:FinalId, training?:TrainingLevel):State {
   const hints = training ? {easy:2,normal:1,hard:0}[training] : 0;
   const cells=id==='baldes'?[0,0]:id==='panquecas'?[...(training ? pancakeTraining[training] : [3,1,4,2])]:id==='sapos'?[...(training ? frogTraining[training] : [1,1,0,-1,-1])]:id==='restos'?[0,0,0]:Array(id==='dominosa'?edges.length:id==='mochila'?5:16).fill(0);
-  if(id==='lanternas'||id==='constelacao')solutions[id]!.flatMap((value,index)=>value?[index]:[]).slice(0,hints).forEach(index=>{cells[index]=1});
+  if(['lanternas','constelacao','hitori','mosaico','trilha-soma'].includes(id))solutions[id]!.flatMap((value,index)=>value?[index]:[]).slice(0,hints).forEach(index=>{cells[index]=1});
   return {cells,moves:0,history:[]};
 }
 export const bucketTarget = (training?:TrainingLevel) => training ? {easy:5,normal:3,hard:1}[training] : 4;
