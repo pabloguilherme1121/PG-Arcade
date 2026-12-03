@@ -48,10 +48,13 @@ const frogTraining: Record<TrainingLevel, number[]> = {
   easy: [-1,0,1,-1,1], normal: [1,-1,0,-1,1], hard: [1,1,0,-1,-1],
 };
 export function initial(id:FinalId, training?:TrainingLevel):State {
+  const hints = training ? {easy:2,normal:1,hard:0}[training] : 0;
   const cells=id==='baldes'?[0,0]:id==='panquecas'?[...(training ? pancakeTraining[training] : [3,1,4,2])]:id==='sapos'?[...(training ? frogTraining[training] : [1,1,0,-1,-1])]:id==='restos'?[0,0,0]:Array(id==='dominosa'?edges.length:id==='mochila'?5:16).fill(0);
+  if(id==='lanternas'||id==='constelacao')solutions[id]!.flatMap((value,index)=>value?[index]:[]).slice(0,hints).forEach(index=>{cells[index]=1});
   return {cells,moves:0,history:[]};
 }
 export const bucketTarget = (training?:TrainingLevel) => training ? {easy:5,normal:3,hard:1}[training] : 4;
+export const knapsackChallenge = (training?:TrainingLevel) => training ? {easy:{capacity:5,target:9},normal:{capacity:8,target:14},hard:{capacity:10,target:18}}[training] : {capacity:10,target:18};
 export function won(id:FinalId,c:number[],training?:TrainingLevel):boolean {
   if(c.length!==initial(id).cells.length || c.some(n=>!Number.isInteger(n)))return false;
   const selected=indices.filter(i=>c[i]===1);
@@ -72,7 +75,7 @@ export function won(id:FinalId,c:number[],training?:TrainingLevel):boolean {
     case 'mosaico':return indices.every(i=>nearbyCount(c,i)===nearbyCount(solution,i));
     case 'trilha-soma':return c[0]===1&&c[15]===1&&components(selected).length===1&&selected.every(i=>selected.filter(j=>adjacent(i,j)).length===([0,15].includes(i)?1:2))&&selected.reduce((s,i)=>s+trailNumbers[i],0)===solutions[id]!.reduce((s,v,i)=>s+v*trailNumbers[i],0);
     case 'baldes':return c[0]>=0&&c[0]<=3&&c[1]===bucketTarget(training);
-    case 'mochila':return c.reduce((s,v,i)=>s+v*weights[i],0)<=capacity&&c.reduce((s,v,i)=>s+v*values[i],0)===18;
+    case 'mochila':{const challenge=knapsackChallenge(training);return c.reduce((s,v,i)=>s+v*weights[i],0)<=challenge.capacity&&c.reduce((s,v,i)=>s+v*values[i],0)===challenge.target}
     case 'panquecas':return equal(c,[1,2,3,4]);
     case 'sapos':return equal(c,[-1,-1,0,1,1]);
     case 'restos':return c.every(v=>v>=0&&v<=6)&&(c[0]+c[1])%5===0&&(c[1]+c[2])%5===2&&(c[0]+c[2])%7===6&&c.reduce((s,v)=>s+v,0)===9;

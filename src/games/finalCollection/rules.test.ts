@@ -3,7 +3,7 @@ import { finalGames, type FinalId } from '../../lib/finalCatalog';
 import { games } from '../../lib/catalog';
 import { gameHelp } from '../../lib/gameHelp';
 import { gameCapabilities } from '../../lib/gameCapabilities';
-import { initial, act, won, solutions, undo, weights, values, score, type State, type TrainingLevel } from './rules';
+import { initial, act, won, solutions, undo, weights, values, score, knapsackChallenge, type State, type TrainingLevel } from './rules';
 export function solve(id:FinalId):number[]{
  const queue:{state:State;path:number[]}[]=[{state:initial(id),path:[]}],seen=new Set<string>();
  for(let n=0;n<queue.length&&n<10000;n++){
@@ -84,5 +84,32 @@ describe('18 complete games and truthful catalog capabilities',()=>{
   expect(won('baldes',[0,4])).toBe(true);
   expect(won('baldes',[0,4],'hard')).toBe(false);
   expect(act('baldes',{cells:[0,4],moves:0,history:[]},3,1,'hard').cells).toEqual([0,0]);
+ });
+ it('knapsack training targets are actually optimal at every capacity',()=>{
+  const levels:TrainingLevel[]=['easy','normal','hard'];
+  const options=Array.from({length:32},(_,mask)=>weights.map((_,i)=>mask>>i&1));
+  for(const level of levels){
+   const {capacity,target}=knapsackChallenge(level);
+   const feasible=options.filter(c=>c.reduce((sum,v,i)=>sum+v*weights[i],0)<=capacity);
+   expect(Math.max(...feasible.map(c=>c.reduce((sum,v,i)=>sum+v*values[i],0)))).toBe(target);
+   expect(feasible.some(c=>won('mochila',c,level))).toBe(true);
+   expect(won('mochila',initial('mochila',level).cells,level)).toBe(false);
+  }
+ });
+ for(const id of ['lanternas','constelacao'] as const)it(`${id} starts unfinished with removable pieces and admits distinct solutions`,()=>{
+  const levels:TrainingLevel[]=['easy','normal','hard'];
+  const counts=levels.map(level=>{
+   let state=initial(id,level);
+   expect(won(id,state.cells,level)).toBe(false);
+   const prefilled=state.cells.flatMap((v,i)=>v?[i]:[]);
+   if(prefilled.length){const removed=act(id,state,prefilled[0],1,level);expect(removed.cells[prefilled[0]]).toBe(0);state=removed;}
+   for(const [index,value] of solutions[id]!.entries())if(value&&!state.cells[index])state=act(id,state,index,1,level);
+   expect(won(id,state.cells,level)).toBe(true);
+   return prefilled.length;
+  });
+  expect(counts).toEqual([2,1,0]);
+  // A distinct placement is valid as well, so training doesn't force the preset solution.
+  const alternative = id==='lanternas' ? [3,5,10,12] : [2,4,11,13];
+  expect(won(id,Array.from({length:16},(_,i)=>Number(alternative.includes(i))))).toBe(true);
  });
 });

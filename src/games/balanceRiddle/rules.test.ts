@@ -11,6 +11,32 @@ describe("Enigma das Balanças: dedução verificável",()=>{
    expect(g.placements.every(p=>p===0)).toBe(true);
   }
  });
+ it("gera moedas leves e pesadas em cada posição, sem correlação com a paridade",()=>{
+  for(const difficulty of [0,1,2] as const){
+   const kinds=Array.from({length:[4,6,8][difficulty]},()=>new Set<string>());
+   for(let seed=0;seed<1000;seed++){
+    const game=newBalanceGame(difficulty,seed);
+    kinds[game.fake].add(game.fakeKind);
+   }
+   for(const options of kinds) expect([...options].sort()).toEqual(['heavy','light']);
+  }
+ });
+ it("permite continuar treinando após os limites e nunca pontua",()=>{
+  let game=newBalanceGame(0,37,'practice');
+  for(let n=0;n<5;n++){
+   game=assignPan(game,0);game=assignPan(assignPan(game,1),1);
+   expect(canWeigh(game)).toBe(true);
+   game=weighCoins(game);
+  }
+  expect(game.history).toHaveLength(5);
+  game=chooseWeight(chooseSuspect(game,game.fake),game.fakeKind==='heavy'?'light':'heavy');
+  for(let n=0;n<3;n++) game=submitSuspicion(game);
+  expect(game.phase).toBe('playing');
+  game=submitSuspicion(chooseWeight(game,game.fakeKind));
+  expect(game.phase).toBe('won');expect(game.score).toBe(0);
+  expect(restartBalance(game).mode).toBe('practice');
+  expect(nextBalance(game).mode).toBe('practice');
+ });
  it("não pesa grupos vazios, desiguais nem aceita salto de fase",()=>{
   const g=newBalanceGame(0,11);
   expect(weighCoins(g)).toBe(g);
