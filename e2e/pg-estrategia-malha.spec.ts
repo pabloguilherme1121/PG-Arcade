@@ -13,7 +13,10 @@ for(const width of [320,390]){
   await expect(page.locator("#moves")).toHaveText("1/14");
   await page.getByRole("button",{name:"Pausar"}).tap();
   await expect(first).toBeDisabled();
+  await expect(page.getByRole("button",{name:"Desfazer"})).toBeDisabled();
+  await expect(page.locator("#moves")).toHaveText("1/14");
   await page.getByRole("button",{name:"Retomar"}).tap();
+  await expect(page.getByRole("button",{name:"Desfazer"})).toBeEnabled();
   await page.getByRole("button",{name:"Desfazer"}).tap();
   await expect(page.locator("#moves")).toHaveText("0/14");
   await page.getByRole("button",{name:"Mostrar dica"}).tap();

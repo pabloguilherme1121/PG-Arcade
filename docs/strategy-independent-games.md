@@ -1,4 +1,21 @@
-# PG Estratégia — 150 jogos independentes
+# PG Estratégia — meta de 150 jogos independentes
+
+## Estado local auditado em 30/10/2026
+
+- **22 candidatos a jogos independentes** registrados em `public/estrategia/independentes/`, validados pela contagem estrita de `scripts/pg-estrategia-registry.test.mjs`.
+- **128 motores distintos ainda faltam** para alcançar a meta de 150. Os **150 desafios de campanha** usam seis famílias de regras, por isso não entram na contagem.
+- Os **47 atalhos de estratégia** do PG-Arcade são jogos herdados. Não considerá-los motores novos sem auditoria individual.
+- **22º candidato: Espelhos de Sinal**, puzzle ótico com traçado real de feixes, duas modalidades (uma e duas rotas), três níveis, giro de refletores, dicas, vitória/derrota, pausa/desfazer, recordes e ajuda PG Bot local. Motor e PWA independentes, sem confundir as fases da campanha com jogos próprios.
+- **21º candidato: Linha de Contenção**, simulação de incêndios em grade com propagação por turnos, fumaça acumulada, extinção, construção de barreiras, água limitada, dois objetivos e três dificuldades. Inclui pausa, desfazer, recordes locais, ajuda contextual do PG Bot, interface touch/teclado e PWA isolado. Não é uma nova fase de Zonas de Irrigação ou de Guardiões dos Biomas.
+- **20º candidato: Central de Resgates**, jogo de despacho e priorização sob prazos, duração e tempo limitado. Motor determinístico com duas metas, três dificuldades, otimizador de dicas, vitória/derrota, pausa/desfazer, toque/teclado, recordes locais e PWA isolado. Não é uma missão da campanha nem outro jogo de rotas.
+- **19º candidato: Rede de Frequências**, jogo de coloração de grafos com canais incompatíveis em estações conectadas, dois modos, três dificuldades, dicas solucionáveis, toque/teclado, vitória/derrota, pausa, desfazer, recordes locais, PG Bot e PWA isolado.
+- **18º candidato: Guardiões dos Biomas**, uma simulação ecológica com previsão climática, três regiões, suprimentos, proteções, restauração, dois objetivos, três dificuldades, vitória, derrota, pausa, desfazer, melhor resultado local e ajuda PG Bot sem rede.
+- Este candidato roda em microsite independente `public/estrategia/independentes/guardioes-biomas/`, com service worker isolado, evitando aumentar o pacote inicial de jogos do Arcade. Verificar sempre o orçamento via `npm run check:bundle`.
+- Aceite automatizado inclui testes unitários, teste de registro/isolamento de SW e Playwright em 320/390 px. A publicação GitHub Pages, Android físico e todos os gates de CI são aceites independentes; **não presumir que a produção esteja atualizada**.
+
+### Histórico de lotes iniciais
+
+Os itens abaixo documentam lotes anteriores e podem mencionar apenas quatro candidatos ou PRs empilhadas; **a contagem atual é a informada acima**, não a dos lotes históricos.
 
 ## Contagem verificável
 
