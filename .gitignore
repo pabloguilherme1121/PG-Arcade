@@ -7,3 +7,4 @@ work/
 
 # Local Lighthouse CI reports (CI uploads as an artifact)
 .lighthouseci/
+artifacts/
