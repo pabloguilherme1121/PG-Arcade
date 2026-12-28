@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run audit
       - run: npm test
+      - name: Verify all script test suites are wired into npm test
+        run: node -e "import('node:fs').then(fs=>{const pkg=fs.readFileSync('package.json','utf8');const missing=fs.readdirSync('scripts').filter(f=>f.endsWith('.test.mjs')&&!pkg.includes(f));if(missing.length){console.error('Orphaned script tests:',missing);process.exit(1);}})"
       - name: Validate performance summary reporting
         run: node --test scripts/summarize-performance.test.mjs
       - name: Test strict budget diagnostics

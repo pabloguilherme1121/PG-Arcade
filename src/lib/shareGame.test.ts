@@ -22,5 +22,7 @@ describe('public game sharing', () => {
   });
   it('reports an unavailable fallback without throwing or showing false success', async () => {
     expect(await shareGame('Xadrez',url,{})).toBe('unavailable');
+    const writeText = vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+    expect(await shareGame('Xadrez',url,{clipboard:{writeText}})).toBe('unavailable');
   });
 });
