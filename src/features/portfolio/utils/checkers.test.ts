@@ -47,6 +47,16 @@ describe("checkers", () => {
     expect(nextCheckersQuietPlies(board, { from: 17, to: 35, capture: 26 }, 5)).toBe(0);
   });
 
+  it("offers and enforces a backward capture as the first move", () => {
+    const board: CheckersBoard = Array.from({ length: 64 }, () => null);
+    board[26] = { player: "blue", king: false };
+    board[35] = { player: "red", king: false };
+    board[56] = { player: "blue", king: false };
+    expect(getCheckersLegalMoves(board, "blue")).toEqual([{ from: 26, to: 44, capture: 35 }]);
+    board[35] = null;
+    expect(getCheckersMovesFrom(board, 26).map((move) => move.to)).toEqual([17, 19]);
+  });
+
   it("applies captures and promotes pieces", () => {
     const board: CheckersBoard = Array.from({ length: 64 }, () => null);
     board[17] = { player: "blue", king: false };

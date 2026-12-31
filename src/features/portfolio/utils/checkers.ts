@@ -60,9 +60,8 @@ export function getCheckersMovesFrom(
   const captures: CheckersMove[] = [];
   const steps: CheckersMove[] = [];
 
-  const moveDirections =
-    captureOnly || piece.king ? ([-1, 1] as const) : directionsFor(piece);
-  for (const rowDirection of moveDirections) {
+  // Peça comum anda só para a frente, mas captura nos dois sentidos.
+  for (const rowDirection of [-1, 1] as const) {
     for (const colDirection of [-1, 1] as const) {
       const nextRow = row + rowDirection;
       const nextCol = col + colDirection;

@@ -414,7 +414,7 @@ export default function PortfolioCheckers() {
           </h2>
           <p className="mt-4 max-w-xl font-body text-sm leading-6 text-[#a8c4d7]">
             Versão rápida ou clássica, cinco níveis do PG Bot, séries MD3/MD5 e
-            modo 1 × 1 local. Capturas são obrigatórias, sequências múltiplas
+            modo 1 × 1 local. Capturas são obrigatórias, inclusive para trás; sequências múltiplas
             são respeitadas e peças promovem ao chegar à última linha. Vinte
             lances de cada lado só com damas, sem captura, dão empate.
           </p>
