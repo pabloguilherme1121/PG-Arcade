@@ -17,6 +17,8 @@ import {
   getCheckersLegalMoves,
   getCheckersMovesFrom,
   getCheckersWinner,
+  nextCheckersQuietPlies,
+  CHECKERS_DRAW_PLIES,
   type CheckersBoard,
   type CheckersDifficulty,
   type CheckersMove,
@@ -55,7 +57,8 @@ export default function PortfolioCheckers() {
   const [lastMove, setLastMove] = useState<{ from: number; to: number } | null>(null);
   const [humanForcedFrom, setHumanForcedFrom] = useState<number | null>(null);
   const [botForcedFrom, setBotForcedFrom] = useState<number | null>(null);
-  const [winner, setWinner] = useState<CheckersPlayer | null>(null);
+  const [winner, setWinner] = useState<CheckersPlayer | "draw" | null>(null);
+  const [quietPlies, setQuietPlies] = useState(0);
   const [matchWinner, setMatchWinner] = useState<CheckersPlayer | null>(null);
   const [round, setRound] = useState(1);
   const [score, setScore] = useState({ blue: 0, red: 0 });
@@ -80,6 +83,7 @@ export default function PortfolioCheckers() {
     setHumanForcedFrom(null);
     setBotForcedFrom(null);
     setWinner(null);
+    setQuietPlies(0);
     if (resetScore) {
       setRound(1);
       setScore({ blue: 0, red: 0 });
@@ -93,12 +97,13 @@ export default function PortfolioCheckers() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [variant]);
 
-  const finish = (nextWinner: CheckersPlayer) => {
+  const finish = (nextWinner: CheckersPlayer | "draw") => {
     if (winner) return;
     setWinner(nextWinner);
     setSelected(null);
     setHumanForcedFrom(null);
     setBotForcedFrom(null);
+    if (nextWinner === "draw") return;
     setScore((currentScore) => {
       const nextScore = {
         ...currentScore,
@@ -115,7 +120,9 @@ export default function PortfolioCheckers() {
     allowContinuation = true,
   ) => {
     const next = applyCheckersMove(board, move);
+    const quiet = nextCheckersQuietPlies(board, move, quietPlies);
     setBoard(next);
+    setQuietPlies(quiet);
     setLastMove({ from: move.from, to: move.to });
 
     const continuationFrom = allowContinuation
@@ -132,6 +139,7 @@ export default function PortfolioCheckers() {
     const nextWinner = getCheckersWinner(next, nextTurn);
     setSelected(null);
     if (nextWinner) finish(nextWinner);
+    else if (quiet >= CHECKERS_DRAW_PLIES) finish("draw");
     else setTurn(nextTurn);
   };
 
@@ -179,7 +187,9 @@ export default function PortfolioCheckers() {
         }
 
         const next = applyCheckersMove(board, move);
+        const quiet = nextCheckersQuietPlies(board, move, quietPlies);
         setBoard(next);
+        setQuietPlies(quiet);
         setLastMove({ from: move.from, to: move.to });
         setSelected(null);
 
@@ -192,13 +202,14 @@ export default function PortfolioCheckers() {
         setBotForcedFrom(null);
         const nextWinner = getCheckersWinner(next, "blue");
         if (nextWinner) finish(nextWinner);
+        else if (quiet >= CHECKERS_DRAW_PLIES) finish("draw");
         else setTurn("blue");
       },
       difficulty === "master" ? 540 : 420,
     );
 
     return () => window.clearTimeout(timer);
-  }, [board, botForcedFrom, difficulty, mode, turn, winner]);
+  }, [board, botForcedFrom, difficulty, mode, quietPlies, turn, winner]);
 
   const status = matchWinner
     ? matchWinner === "blue"
@@ -208,6 +219,8 @@ export default function PortfolioCheckers() {
       : mode === "bot"
         ? "Série encerrada: PG Bot venceu."
         : "Série encerrada: jogador 2 venceu."
+    : winner === "draw"
+      ? "Empate: 20 lances de cada lado só com damas, sem captura."
     : winner
       ? winner === "blue"
         ? mode === "bot"
@@ -402,7 +415,8 @@ export default function PortfolioCheckers() {
           <p className="mt-4 max-w-xl font-body text-sm leading-6 text-[#a8c4d7]">
             Versão rápida ou clássica, cinco níveis do PG Bot, séries MD3/MD5 e
             modo 1 × 1 local. Capturas são obrigatórias, sequências múltiplas
-            são respeitadas e peças promovem ao chegar à última linha.
+            são respeitadas e peças promovem ao chegar à última linha. Vinte
+            lances de cada lado só com damas, sem captura, dão empate.
           </p>
 
           <div className="mt-6 space-y-4">
