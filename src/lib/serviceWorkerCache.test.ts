@@ -14,8 +14,16 @@ type FetchEventHarness = {
   background: Promise<unknown>[];
 };
 
+const CACHE_NAME = "pg-arcade-2026-10-11-v6";
+const COVER_CACHE_NAME = "pg-arcade-covers-2026-10-11-v1";
+
 function createHarness(blockedPutUrl?: string, unavailableCache = false) {
   const entries = new Map<string, Response>();
+  const coverEntries = new Map<string, Response>();
+  const stores = new Map<string, Map<string, Response>>([
+    [CACHE_NAME, entries],
+    [COVER_CACHE_NAME, coverEntries],
+  ]);
   const network = new Map<string, Response>();
   const handlers = new Map<string, (event: FetchEventHarness) => void>();
   const background: Promise<unknown>[] = [];
@@ -29,27 +37,36 @@ function createHarness(blockedPutUrl?: string, unavailableCache = false) {
   const normalize = (request: Request | string) =>
     typeof request === "string" ? request : request.url;
 
-  const cache = {
+  const getStore = (name: string) => {
+    let store = stores.get(name);
+    if (!store) {
+      store = new Map<string, Response>();
+      stores.set(name, store);
+    }
+    return store;
+  };
+
+  const makeCache = (store: Map<string, Response>) => ({
     async keys() {
-      return [...entries.keys()].map((url) => new Request(url));
+      return [...store.keys()].map((url) => new Request(url));
     },
     async match(request: Request | string) {
       if (unavailableCache) throw new Error("Cache storage unavailable");
-      return entries.get(normalize(request))?.clone();
+      return store.get(normalize(request))?.clone();
     },
     async put(request: Request | string, response: Response) {
       if (unavailableCache) throw new Error("Cache storage unavailable");
       const url = normalize(request);
       if (url === blockedPutUrl) await putGate;
-      entries.set(url, response.clone());
+      store.set(url, response.clone());
     },
     async delete(request: Request | string) {
-      return entries.delete(normalize(request));
+      return store.delete(normalize(request));
     },
     async add(request: Request | string) {
-      entries.set(normalize(request), new Response("cached"));
+      store.set(normalize(request), new Response("cached"));
     },
-  };
+  });
 
   const context = vm.createContext({
     URL,
@@ -66,17 +83,23 @@ function createHarness(blockedPutUrl?: string, unavailableCache = false) {
         headers: { "content-type": "application/javascript" },
       }),
     caches: {
-      async open() {
-        return cache;
+      async open(name: string) {
+        return makeCache(getStore(name));
       },
       async keys() {
-        return ["pg-arcade-2026-10-05-v2"];
+        return [...stores.keys()];
       },
-      async delete() {
-        return true;
+      async delete(name: string) {
+        return stores.delete(name);
       },
       async match(request: Request | string) {
-        return cache.match(request);
+        if (unavailableCache) throw new Error("Cache storage unavailable");
+        const url = normalize(request);
+        for (const store of stores.values()) {
+          const hit = store.get(url);
+          if (hit) return hit.clone();
+        }
+        return undefined;
       },
     },
     self: {
@@ -94,7 +117,8 @@ function createHarness(blockedPutUrl?: string, unavailableCache = false) {
 
   return {
     entries,
-    network,
+    coverEntries,
+    stores,
     async install() {
       const pending: Promise<unknown>[] = [];
       handlers.get("install")?.({
@@ -102,12 +126,20 @@ function createHarness(blockedPutUrl?: string, unavailableCache = false) {
       } as FetchEventHarness);
       await Promise.all(pending);
     },
-    seed(url: string, body: string, contentType = "application/octet-stream") {
-      entries.set(
+    async activate() {
+      const pending: Promise<unknown>[] = [];
+      handlers.get("activate")?.({
+        waitUntil(promise: Promise<unknown>) { pending.push(promise); },
+      } as FetchEventHarness);
+      await Promise.all(pending);
+    },
+    seed(url: string, body: string, contentType = "application/octet-stream", cacheName = CACHE_NAME) {
+      getStore(cacheName).set(
         url,
         new Response(body, { headers: { "content-type": contentType } }),
       );
     },
+    network,
     dispatchFetch(url: string, mode?: string) {
       const request = new Request(url);
       if (mode) Object.defineProperty(request, "mode", { value: mode });
@@ -136,23 +168,52 @@ describe("service worker runtime cache policy", () => {
   it("refreshes cached artwork without delaying the current response", async () => {
     const url = new URL("./covers/comum.svg", root).href;
     const harness = createHarness(url);
-    harness.seed(url, "old artwork");
+    harness.seed(url, "old artwork", "image/svg+xml", COVER_CACHE_NAME);
     harness.network.set(url, new Response("new artwork"));
     const event = harness.dispatchFetch(url);
     expect(await (await event.response).text()).toBe("old artwork");
     harness.releasePut();
     await Promise.all(event.background);
-    expect(await harness.entries.get(url)?.text()).toBe("new artwork");
+    expect(await harness.coverEntries.get(url)?.text()).toBe("new artwork");
+    expect(harness.entries.has(url)).toBe(false);
   });
   it("preserves cached artwork when revalidation fails", async () => {
     const url = new URL("./covers/comum.svg", root).href;
     const harness = createHarness();
-    harness.seed(url, "offline artwork");
+    harness.seed(url, "offline artwork", "image/svg+xml", COVER_CACHE_NAME);
     harness.network.set(url, new Response("unavailable", {status:503}));
     const event = harness.dispatchFetch(url);
     expect(await (await event.response).text()).toBe("offline artwork");
     await Promise.all(event.background);
-    expect(await harness.entries.get(url)?.text()).toBe("offline artwork");
+    expect(await harness.coverEntries.get(url)?.text()).toBe("offline artwork");
+    expect(harness.entries.has(url)).toBe(false);
+  });
+  it("isolates catalog covers in COVER_CACHE, bounds them to 100, and never evicts runtime game chunks", async () => {
+    const harness = createHarness();
+    await harness.install();
+    const gameChunk = new URL("./assets/game-offline.js", root).href;
+    harness.seed(gameChunk, "game-code", "application/javascript", CACHE_NAME);
+    for (let index = 0; index < 105; index += 1) {
+      const coverUrl = new URL(`./covers/game-${index}.svg`, root).href;
+      const event = harness.dispatchFetch(coverUrl);
+      await event.response;
+      await event.background.at(-1);
+    }
+    expect(harness.coverEntries.size).toBe(100);
+    expect(harness.coverEntries.has(new URL("./covers/game-0.svg", root).href)).toBe(false);
+    expect(harness.coverEntries.has(new URL("./covers/game-104.svg", root).href)).toBe(true);
+    expect(harness.entries.has(gameChunk)).toBe(true);
+    expect([...harness.entries.keys()].some((url) => url.includes("/covers/"))).toBe(false);
+  });
+  it("cleans obsolete pg-arcade caches on activate while keeping current runtime, cover, and unrelated caches", async () => {
+    const harness = createHarness();
+    harness.seed(new URL("./old.js", root).href, "stale", "application/javascript", "pg-arcade-2026-10-05-v2");
+    harness.seed(new URL("./other.js", root).href, "external", "application/javascript", "other-app-v1");
+    await harness.activate();
+    expect(harness.stores.has("pg-arcade-2026-10-05-v2")).toBe(false);
+    expect(harness.stores.has(CACHE_NAME)).toBe(true);
+    expect(harness.stores.has(COVER_CACHE_NAME)).toBe(true);
+    expect(harness.stores.has("other-app-v1")).toBe(true);
   });
   it("serves artwork online when cache storage is unavailable", async () => {
     const harness = createHarness(undefined, true);
