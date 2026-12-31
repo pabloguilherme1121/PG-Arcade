@@ -60,9 +60,8 @@ export function getCheckersMovesFrom(
   const captures: CheckersMove[] = [];
   const steps: CheckersMove[] = [];
 
-  const moveDirections =
-    captureOnly || piece.king ? ([-1, 1] as const) : directionsFor(piece);
-  for (const rowDirection of moveDirections) {
+  // Peça comum anda só para a frente, mas captura nos dois sentidos.
+  for (const rowDirection of [-1, 1] as const) {
     for (const colDirection of [-1, 1] as const) {
       const nextRow = row + rowDirection;
       const nextCol = col + colDirection;
@@ -154,6 +153,17 @@ export function getCheckersWinner(
   return null;
 }
 
+// 20 lances de cada lado só com damas, sem captura, encerram em empate.
+export const CHECKERS_DRAW_PLIES = 40;
+
+export function nextCheckersQuietPlies(
+  board: CheckersBoard,
+  move: CheckersMove,
+  current: number,
+) {
+  return move.capture === undefined && board[move.from]?.king ? current + 1 : 0;
+}
+
 function evaluateBoard(board: CheckersBoard, player: CheckersPlayer) {
   const opponent = opponentOf(player);
   const scoreFor = (target: CheckersPlayer) =>
@@ -190,7 +200,8 @@ function minimax(
   board: CheckersBoard, currentPlayer: CheckersPlayer, rootPlayer: CheckersPlayer,
   depth: number, alpha: number, beta: number, forcedFrom?: number,
 ): number {
-  const winner = getCheckersWinner(board, currentPlayer);
+  // No meio de uma sequência há sempre captura disponível, inclusive para trás.
+  const winner = forcedFrom === undefined ? getCheckersWinner(board, currentPlayer) : null;
   if (winner) return winner === rootPlayer ? 1000 + depth : -1000 - depth;
   if (depth <= 0 && forcedFrom === undefined) return evaluateBoard(board, rootPlayer);
   const moves = forcedFrom === undefined ? getCheckersLegalMoves(board, currentPlayer)
