@@ -32,14 +32,20 @@ export default function ArcadeRun({
     useState<RunOptions["difficulty"]>("normal");
   const [limit, setLimit] = useState(900);
   const board = useRef<HTMLDivElement>(null);
-  const touch = useRef<[number, number] | null>(null);
+  const touch = useRef<{ x: number; y: number; handled: boolean } | null>(null);
   const radar = runLaneRadar(state.objects);
   const progress = runTimeProgress(state.ticks, limit);
   const pause = useCallback(
-    () => setStatus((s) => (s === "running" ? "paused" : s)),
+    () => {
+      touch.current = null;
+      setStatus((s) => (s === "running" ? "paused" : s));
+    },
     [],
   );
   useAutoPause(pause, status === "running", status === "done", state.score);
+  useEffect(() => {
+    if (status !== "running") touch.current = null;
+  }, [status]);
   useEffect(() => {
     if (status !== "running") return;
     const timer = setInterval(
@@ -120,16 +126,29 @@ export default function ArcadeRun({
           tabIndex={0}
           aria-label={`${names[kind]}. Setas, A/D ou deslize para mover, espaço para pausar${kind === "orbital" ? ", Enter para disparar" : ""}.`}
           onTouchStart={(e) => {
-            touch.current = e.touches.length === 1
-              ? [e.touches[0].clientX, e.touches[0].clientY]
+            touch.current = status === "running" && e.touches.length === 1
+              ? { x: e.touches[0].clientX, y: e.touches[0].clientY, handled: false }
               : null;
           }}
           onTouchCancel={() => { touch.current = null; }}
+          onTouchMove={(e) => {
+            if (e.touches.length !== 1) { touch.current = null; return; }
+            const gesture = touch.current;
+            if (!gesture || gesture.handled || status !== "running") return;
+            const point = e.touches[0];
+            const direction = directionFromSwipe(point.clientX - gesture.x, point.clientY - gesture.y, 24);
+            if (direction === "left" || direction === "right") {
+              gesture.handled = true;
+              move(direction === "left" ? -1 : 1);
+            }
+          }}
           onTouchEnd={(e) => {
-            if (!touch.current || status !== "running") return;
-            const dx = e.changedTouches[0].clientX - touch.current[0];
-            const dy = e.changedTouches[0].clientY - touch.current[1];
+            const gesture = touch.current;
             touch.current = null;
+            const end = e.changedTouches[0];
+            if (!gesture || gesture.handled || !end || e.touches.length !== 0 || status !== "running") return;
+            const dx = end.clientX - gesture.x;
+            const dy = end.clientY - gesture.y;
             const direction = directionFromSwipe(dx, dy, 24);
             if (direction === "left") move(-1);
             if (direction === "right") move(1);

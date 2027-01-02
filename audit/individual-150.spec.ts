@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {games} from '../src/lib/catalog';
 
+test.use({hasTouch:true});
+
 // Cada jogo tem execução isolada: apenas abrir o catálogo não é suficiente.
 test('o catálogo mantém exatamente 150 IDs distintos',()=>{
  expect(games).toHaveLength(150);
@@ -23,7 +25,7 @@ for(const game of games){
   // A ação é específica do motor, não o botão global de favoritar ou tela cheia.
   const button=arena.locator('button:visible:not([disabled])').first();
   if(await button.count()){
-   await button.click({timeout:5000});
+   await button.tap({timeout:5000});
    await expect(arena).toBeVisible();
   }
   expect(errors,'erro JavaScript em '+game.id).toEqual([]);
