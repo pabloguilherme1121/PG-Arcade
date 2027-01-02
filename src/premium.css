@@ -800,6 +800,8 @@ main {
    while Firefox synthesizes a click after a touch, moving later links. */
 .game-card .game-cover {
   content-visibility: auto;
+  /* Reserve cover space while off-screen so 150 mobile cards do not collapse the scroll. */
+  contain-intrinsic-size: auto 280px auto 168px;
 }
 
 .game-card[data-game-category="Estratégia"],
