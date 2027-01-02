@@ -15,6 +15,8 @@ export function isScopedRecordKey(key: string) {
   if (casualRecordGames.has(game)) return /^[012]-(treino|classico|maratona)$/.test(variant ?? '');
   if (game === 'links') return /^(?:[012]|paths2-[012])$/.test(variant ?? '');
   if (game === 'slideblock') return /^(?:[012]|traffic2-[02])$/.test(variant ?? '');
+  if (game === 'twentyfour') return /^(?:[012]|numbers2-[02])$/.test(variant ?? '');
+  if (game === 'stroop') return /^(?:[012]|palette2-[02])$/.test(variant ?? '');
   if (quizRecordGames.has(game) || boardRecordGames.has(game)) return /^[012]$/.test(variant ?? '');
   return (game === "2048" || game === "reflexo") ? /^(easy|normal|hard)$/.test(variant ?? "")
     : game === "memoria" ? /^(4|8|12)-(500|900|1500)$/.test(variant ?? "")

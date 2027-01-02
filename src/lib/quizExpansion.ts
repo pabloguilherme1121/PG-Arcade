@@ -56,8 +56,25 @@ export const wordDifficultyDescriptions = [
   'Palavras de 9 a 11 letras. Vocabulário mais longo, com pistas de significado.',
 ] as const;
 export const hangmanMistakeLimits = [8, 6, 5] as const;
-export const colorNames = ["Vermelho", "Azul", "Verde", "Amarelo"];
-export const colorValues = ["#ff8794", "#79b8ff", "#a5e479", "#ffe17c"];
+// Each level has distinct, solvable number sets. Normal keeps its original
+// sequence; the advanced sets require fractional intermediate results.
+const twentyFourSets = [
+  [[1, 1, 5, 8], [1, 3, 3, 9], [3, 4, 6, 8], [1, 2, 4, 5]],
+  [[1, 2, 3, 4], [3, 3, 8, 8], [2, 2, 6, 6], [1, 3, 4, 6], [4, 4, 4, 4], [2, 3, 4, 6]],
+  [[1, 5, 5, 5], [3, 3, 7, 7], [4, 4, 7, 7], [1, 4, 5, 6], [1, 6, 6, 8]],
+] as const;
+export const twentyFourDifficultyDescriptions = [
+  'Conjuntos que podem ser resolvidos com soma, subtração e multiplicação.',
+  'Conjuntos variados; algumas soluções exigem divisão ou frações.',
+  'Conjuntos que exigem frações intermediárias. Use divisão e parênteses.',
+] as const;
+export const colorNames = ["Vermelho", "Azul", "Verde", "Amarelo", "Roxo"];
+export const colorValues = ["#ff8794", "#79b8ff", "#a5e479", "#ffe17c", "#e1b8fa"];
+export const stroopDifficultyDescriptions = [
+  'Três cores e três respostas possíveis.',
+  'Quatro cores e quatro respostas possíveis.',
+  'Cinco cores e cinco respostas possíveis, incluindo roxo.',
+] as const;
 export function isPrime(n: number) {
   if (n < 2 || !Number.isInteger(n)) return false;
   for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
@@ -120,22 +137,9 @@ export function question(
     q.hint = "Subtraia o termo independente e divida pelo coeficiente.";
   }
   if (id === "twentyfour") {
-    const sets = [
-      [1, 2, 3, 4],
-      [3, 3, 8, 8],
-      [2, 2, 6, 6],
-      [1, 3, 4, 6],
-      [4, 4, 4, 4],
-      [2, 3, 4, 6],
-    ];
-    q.numbers = shuffle(
-      sets[
-        difficulty === 0
-          ? ((seed + round) % 2) * 4
-          : (seed + round) % sets.length
-      ],
-      rng,
-    );
+    const level = Math.max(0, Math.min(2, Math.round(difficulty)));
+    const sets = twentyFourSets[level];
+    q.numbers = shuffle([...sets[(seed + round) % sets.length]], rng);
     q.prompt = q.numbers.join(" · ");
     q.answer = "24";
     q.hint =
@@ -180,10 +184,12 @@ export function question(
     q.answer = "";
   }
   if (id === "stroop") {
-    q.color = rand(4);
-    q.prompt = colorNames[(q.color + 1 + rand(3)) % 4].toUpperCase();
+    const level = Math.max(0, Math.min(2, Math.round(difficulty)));
+    const count = 3 + level;
+    q.color = rand(count);
+    q.prompt = colorNames[(q.color + 1 + rand(count - 1)) % count].toUpperCase();
     q.answer = colorNames[q.color];
-    q.choices = [...colorNames];
+    q.choices = colorNames.slice(0, count);
     q.hint = "Responda à tinta, não ao texto.";
   }
   if (id === "oddone") {

@@ -185,10 +185,11 @@ export default function TargetGame({
             }
             if (/^[1-9]$/.test(e.key)) {
               e.preventDefault();
-              hit(Number(e.key) - 1);
+              if (!e.repeat) hit(Number(e.key) - 1);
             }
             if (e.key === " " && e.target === e.currentTarget) {
               e.preventDefault();
+              if (e.repeat) return;
               status === "running" ? pause() : status !== "done" && start();
             }
           }}

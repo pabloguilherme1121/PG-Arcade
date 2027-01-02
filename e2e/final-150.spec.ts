@@ -25,7 +25,7 @@ for(const game of finalGames){
    await expect(panel.getByRole('button',{name:'Reiniciar',exact:true})).toBeVisible();
   }
   const click=async(i:number)=>{
-   if(game.id==='baldes')await panel.locator('.final-actions').first().getByRole('button').nth(i).click();
+   if(game.id==='baldes')await panel.locator('.final-vessels + .final-actions').getByRole('button').nth(i).click();
    else if(game.id==='panquecas')await panel.getByRole('button',{name:`Inverter ${i} do topo`}).click();
    else if(game.id==='sapos')await panel.locator('.final-frogs button').nth(i).click();
    else if(game.id==='restos')await panel.getByRole('button',{name:new RegExp(`^Disco ${'ABC'[i]}:`)}).click();

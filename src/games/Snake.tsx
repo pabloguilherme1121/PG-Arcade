@@ -61,6 +61,7 @@ export default function Snake({
     }
   }
   function reset() {
+    touch.current = null;
     const nextBody = initialBody();
     const nextFood = { x: 11, y: 8 };
     bodyRef.current = nextBody;
@@ -150,12 +151,13 @@ export default function Snake({
             }
             if (e.code === "Space") {
               e.preventDefault();
+              if (e.repeat) return;
               if (status === "running") pause();
               else setStatus((s) => (s === "ready" || s === "paused" ? "running" : s));
             }
           }}
           onTouchStart={(e) => {
-            touch.current = e.touches.length === 1
+            touch.current = status === "running" && e.touches.length === 1
               ? [e.touches[0].clientX, e.touches[0].clientY]
               : null;
           }}

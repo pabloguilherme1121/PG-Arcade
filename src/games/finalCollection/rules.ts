@@ -39,11 +39,29 @@ export function visible(cells:number[],i:number){let n=1;for(const [dr,dc] of [[
   let r=row(i)+dr,c=col(i)+dc;while(r>=0&&r<4&&c>=0&&c<4&&!cells[r*4+c]){n++;r+=dr;c+=dc}
 }return n}
 const equal=(a:number[],b:number[])=>a.length===b.length&&a.every((v,i)=>v===b[i]);
-export function initial(id:FinalId):State {
-  const cells=id==='baldes'?[0,0]:id==='panquecas'?[3,1,4,2]:id==='sapos'?[1,1,0,-1,-1]:id==='restos'?[0,0,0]:Array(id==='dominosa'?edges.length:id==='mochila'?5:16).fill(0);
+export type TrainingLevel = 'easy' | 'normal' | 'hard';
+const pancakeTraining: Record<TrainingLevel, number[]> = {
+  easy: [2,1,3,4], normal: [1,3,2,4], hard: [4,2,3,1],
+};
+// Each frog position occurs on a legal path from the original puzzle.
+const frogTraining: Record<TrainingLevel, number[]> = {
+  easy: [-1,0,1,-1,1], normal: [1,-1,0,-1,1], hard: [1,1,0,-1,-1],
+};
+// Start physical filling puzzles with complete layers, always from the bottom.
+const fillingHints: Partial<Record<FinalId, Record<TrainingLevel,number[]>>> = {
+  termometros: {easy:[12,13],normal:[12],hard:[]},
+  aquarios: {easy:[4,5,14,15],normal:[4,5],hard:[]},
+};
+export function initial(id:FinalId, training?:TrainingLevel):State {
+  const hints = training ? {easy:2,normal:1,hard:0}[training] : 0;
+  const cells=id==='baldes'?[0,0]:id==='panquecas'?[...(training ? pancakeTraining[training] : [3,1,4,2])]:id==='sapos'?[...(training ? frogTraining[training] : [1,1,0,-1,-1])]:id==='restos'?[0,0,0]:Array(id==='dominosa'?edges.length:id==='mochila'?5:16).fill(0);
+  if(['lanternas','constelacao','hitori','mosaico','trilha-soma','kakurasu'].includes(id))solutions[id]!.flatMap((value,index)=>value?[index]:[]).slice(0,hints).forEach(index=>{cells[index]=1});
+  if(training)fillingHints[id]?.[training].forEach(index=>{cells[index]=1});
   return {cells,moves:0,history:[]};
 }
-export function won(id:FinalId,c:number[]):boolean {
+export const bucketTarget = (training?:TrainingLevel) => training ? {easy:5,normal:3,hard:1}[training] : 4;
+export const knapsackChallenge = (training?:TrainingLevel) => training ? {easy:{capacity:5,target:9},normal:{capacity:8,target:14},hard:{capacity:10,target:18}}[training] : {capacity:10,target:18};
+export function won(id:FinalId,c:number[],training?:TrainingLevel):boolean {
   if(c.length!==initial(id).cells.length || c.some(n=>!Number.isInteger(n)))return false;
   const selected=indices.filter(i=>c[i]===1);
   const solution=solutions[id]!;
@@ -62,16 +80,16 @@ export function won(id:FinalId,c:number[]):boolean {
     case 'visibilidade':return ![0,3,6,9,12,15].some(i=>c[i]||visible(c,i)!==visible(solution,i))&&components(indices.filter(i=>!c[i])).length===1&&!selected.some(i=>selected.some(j=>adjacent(i,j)));
     case 'mosaico':return indices.every(i=>nearbyCount(c,i)===nearbyCount(solution,i));
     case 'trilha-soma':return c[0]===1&&c[15]===1&&components(selected).length===1&&selected.every(i=>selected.filter(j=>adjacent(i,j)).length===([0,15].includes(i)?1:2))&&selected.reduce((s,i)=>s+trailNumbers[i],0)===solutions[id]!.reduce((s,v,i)=>s+v*trailNumbers[i],0);
-    case 'baldes':return c[0]>=0&&c[0]<=3&&c[1]===4;
-    case 'mochila':return c.reduce((s,v,i)=>s+v*weights[i],0)<=capacity&&c.reduce((s,v,i)=>s+v*values[i],0)===18;
+    case 'baldes':return c[0]>=0&&c[0]<=3&&c[1]===bucketTarget(training);
+    case 'mochila':{const challenge=knapsackChallenge(training);return c.reduce((s,v,i)=>s+v*weights[i],0)<=challenge.capacity&&c.reduce((s,v,i)=>s+v*values[i],0)===challenge.target}
     case 'panquecas':return equal(c,[1,2,3,4]);
     case 'sapos':return equal(c,[-1,-1,0,1,1]);
     case 'restos':return c.every(v=>v>=0&&v<=6)&&(c[0]+c[1])%5===0&&(c[1]+c[2])%5===2&&(c[0]+c[2])%7===6&&c.reduce((s,v)=>s+v,0)===9;
   }
 }
 /** Every legal action is reversible; history contains only actual state changes. */
-export function act(id:FinalId,state:State,index:number,paint=1):State {
-  if(won(id,state.cells)||!Number.isInteger(index)||index<0)return state;
+export function act(id:FinalId,state:State,index:number,paint=1,training?:TrainingLevel):State {
+  if(won(id,state.cells,training)||!Number.isInteger(index)||index<0)return state;
   const c=[...state.cells];
   if(id==='baldes'){
     if(index>5)return state;

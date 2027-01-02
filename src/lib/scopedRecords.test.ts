@@ -5,6 +5,26 @@ import { emptyProgress, mergeProgress, normalizeProgress } from "./progress";
 import { validateProgressBackup } from "./progressBackup";
 import { newGames } from './newCatalog';
 
+it('keeps old and new Desafio 24 sets separate through backup validation', () => {
+  const records = { 'twentyfour|free|0': 900, 'twentyfour|free|numbers2-0': 1200, 'twentyfour|free|numbers2-2': 1800 };
+  expect(normalizeScopedRecords(records)).toEqual(records);
+  expect(validateProgressBackup({ favorites: [], records: {}, recordsV2: records })).toBe('valid');
+  expect(mergeProgress(emptyProgress(), { recordsV2: records }).recordsV2).toEqual(records);
+  expect(scopedRecordLabel('twentyfour|free|0')).toBe('Livre · Iniciante · Conjuntos anteriores');
+  expect(scopedRecordLabel('twentyfour|free|numbers2-0')).toBe('Livre · Iniciante · Novos conjuntos');
+  expect(normalizeScopedRecords({ 'twentyfour|free|numbers2-1': 20 })).toEqual({});
+});
+
+it('preserves old and new Stroop palettes independently in backups', () => {
+  const records = { 'stroop|free|0': 900, 'stroop|free|palette2-0': 1200, 'stroop|free|palette2-2': 1800 };
+  expect(normalizeScopedRecords(records)).toEqual(records);
+  expect(validateProgressBackup({ favorites: [], records: {}, recordsV2: records })).toBe('valid');
+  expect(mergeProgress(emptyProgress(), { recordsV2: records }).recordsV2).toEqual(records);
+  expect(scopedRecordLabel('stroop|free|0')).toBe('Livre · Iniciante · Paleta anterior');
+  expect(scopedRecordLabel('stroop|free|palette2-0')).toBe('Livre · Iniciante · Nova paleta');
+  expect(normalizeScopedRecords({ 'stroop|free|palette2-1': 20 })).toEqual({});
+});
+
 it('separates all 28 board-game difficulty records without rewriting legacy marks', () => {
   const boards = newGames.filter(game => game.family === 'board');
   expect(boards).toHaveLength(28);
