@@ -121,6 +121,12 @@ it("separates difficulty and timed sessions and preserves the best result on imp
 });
 it("rejects malformed keys, unsupported variants and unsafe scores", () => {
   expect(normalizeScopedRecords({ '__proto__': 9, 'snake|free|classic-220-constant': 10, 'snake|free|wrap-220-progressive': 20, 'blocos|free|4': 9, '2048|free|hard': Infinity, 'blocos|free|0': 1.5, 'memoria|free|4-900|extra': 5 })).toEqual({ 'snake|free|classic-220-constant': 10, 'snake|free|wrap-220-progressive': 20 });
+  const base = { 'memoria|free|4-900': 6, '2048|free|easy': 100 };
+  for (const invalidScore of [0, -1, -100, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+    expect(addScopedRecord(base, 'memoria|free|4-900', invalidScore)).toBe(base);
+    expect(addScopedRecord(base, '2048|free|easy', invalidScore)).toBe(base);
+  }
+  expect(addScopedRecord(base, 'unknown|free|0', 500)).toBe(base);
 });
 
 it("keeps reaction difficulty and session records separate without relabeling legacy scores", () => {

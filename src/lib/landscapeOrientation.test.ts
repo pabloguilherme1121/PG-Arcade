@@ -61,3 +61,29 @@ it("keeps boards free to rotate automatically and honors explicit orientation", 
   expect(gameOrientation("xadrez", "landscape")).toBe("landscape");
   expect(gameOrientation("corrida", "portrait")).toBe("portrait");
 });
+
+it("persists and restores orientation preference via localStorage and applies it to game lock", async () => {
+  vi.resetModules();
+  const storage = new Map<string, string>([["pg-arcade-orientation-v1", "portrait"]]);
+  const dispatchEvent = vi.fn();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => storage.get(k) ?? null,
+    setItem: (k: string, v: string) => { storage.set(k, v); },
+  });
+  vi.stubGlobal("window", { dispatchEvent });
+  const mod = await import("./landscapeOrientation");
+  expect(mod.readOrientationPreference()).toBe("portrait");
+
+  const lock = vi.fn().mockResolvedValue(undefined);
+  const unlock = setup(lock);
+  const exit = mod.preferGameOrientation("xadrez");
+  await Promise.resolve();
+  expect(lock).toHaveBeenCalledWith("portrait");
+  exit();
+  expect(unlock).toHaveBeenCalledOnce();
+
+  mod.saveOrientationPreference("landscape");
+  expect(storage.get("pg-arcade-orientation-v1")).toBe("landscape");
+  expect(mod.readOrientationPreference()).toBe("landscape");
+  expect(dispatchEvent).toHaveBeenCalledOnce();
+});

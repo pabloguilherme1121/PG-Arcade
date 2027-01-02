@@ -35,14 +35,21 @@ describe("Cofre em Equipe: regras locais determinísticas", () => {
     expect(enterCode(ready,"1123")).toBe(ready);
     expect(enterCode(ready,"abcd")).toBe(ready);
     expect(enterCode(ready,"123")).toBe(ready);
-    const attempted=enterCode(ready,"1234");
-    expect(attempted.guess).toBe("1234");
+    const [a,b,c,d]=ready.secret;
+    const partialGuess=`${a}${b}${d}${c}`;
+    const attempted=enterCode(ready,partialGuess);
+    expect(attempted.guess).toBe(partialGuess);
     expect(submitCode(ready)).toBe(ready);
     const result=submitCode(attempted);
     expect(result.history).toHaveLength(1);
-    expect(result.history[0].exact).toBeGreaterThanOrEqual(0);
-    expect(result.history[0].shared).toBeGreaterThanOrEqual(0);
-    expect(result.history[0].exact+result.history[0].shared).toBeLessThanOrEqual(4);
+    expect(result.history[0]).toEqual({guess:partialGuess,exact:2,shared:2});
+    expect(result.phase).toBe("guess");
+    const swappedGuess=`${b}${a}${d}${c}`;
+    const swapped=submitCode(enterCode(result,swappedGuess));
+    expect(swapped.history[1]).toEqual({guess:swappedGuess,exact:0,shared:4});
+    const wonOnThird=submitCode(enterCode(swapped,ready.secret.join("")));
+    expect(wonOnThird.phase).toBe("won");
+    expect(wonOnThird.score).toBe(300);
     expect(ready.history).toHaveLength(0);
   });
   it("registra vitória, pontuação e derrota em no máximo quatro tentativas", () => {
@@ -52,7 +59,7 @@ describe("Cofre em Equipe: regras locais determinísticas", () => {
     expect(ready.phase).toBe("guess");
     const success=submitCode(enterCode(ready,ready.secret.join("")));
     expect(success.phase).toBe("won");
-    expect(success.score).toBeGreaterThan(0);
+    expect(success.score).toBe(500);
     expect(submitCode(success)).toBe(success);
     const wrongCodes=["1234","5678","1357","2468"].filter(code=>code!==ready.secret.join(""));
     let lost=ready;
