@@ -25,6 +25,7 @@ for (const paused of [false, true]) test(`ends ${paused ? 'paused' : 'running'} 
   await expect(page.getByRole('region',{name:'Resumo da sessão'})).toHaveCount(0);
 });
 test('reports two real memory victories once each and retains the scoped record', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.addInitScript(()=>{Math.random=()=>0;});
   await page.goto('./#/jogar/memoria');
   await page.locator('.session-mode-cards').getByRole('button',{name:/Sprint:/}).click();

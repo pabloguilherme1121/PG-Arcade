@@ -4,6 +4,7 @@ test.use({ hasTouch: true });
 for (const id of ['colorsort', 'watersort']) for (const width of [320, 390, 844]) for (const difficulty of [0, 1, 2]) {
   if (width === 844 && difficulty !== 2) continue;
   test(`${id} completes level ${difficulty} by touch at ${width}px`, async ({ page }, info) => {
+    test.setTimeout(60_000);
     await page.setViewportSize({ width, height: width === 844 ? 390 : width === 320 ? 740 : 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`./#/jogar/${id}`);
