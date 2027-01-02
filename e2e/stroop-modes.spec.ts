@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 test('Cor em Conflito offers distinct palettes and unlimited practice without records', async ({ page }) => {
+  // Ten or more real rounds take 21-25 s in WebKit CI, too close to the default 30 s.
+  test.setTimeout(60_000);
   await page.addInitScript(() => localStorage.setItem('pg-arcade-progress-v1', JSON.stringify({ recordsV2: { 'stroop|free|2': 1234 } })));
   await page.goto('./#/jogar/stroop');
   const arena = page.locator('[data-arcade-arena][data-game-id="stroop"]');
@@ -34,6 +36,8 @@ test('Cor em Conflito offers distinct palettes and unlimited practice without re
 });
 
 test('Cor em Conflito precision saves the new palette without replacing the earlier record', async ({ page }) => {
+  // Ten or more real rounds take 21-25 s in WebKit CI, too close to the default 30 s.
+  test.setTimeout(60_000);
   await page.addInitScript(() => localStorage.setItem('pg-arcade-progress-v1', JSON.stringify({ recordsV2: { 'stroop|free|2': 1234 } })));
   await page.goto('./#/jogar/stroop');
   const arena = page.locator('[data-arcade-arena][data-game-id="stroop"]');
