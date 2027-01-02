@@ -60,4 +60,32 @@ describe("Sobrevivência Neon: waves, mobility and powers", () => {
     expect(state.turn).toBe(24);
     expect(state.score).toBeGreaterThan(0);
   });
+  it("reduces lives on enemy collision, ends in defeat at zero lives, and caps shield upgrades", () => {
+    const base = startNeon(makeNeon("normal", 1));
+    const singleHit: NeonState = {
+      ...base,
+      lives: 2,
+      player: { x: 4, y: 4 },
+      enemies: [{ id: 91, x: 6, y: 4 }],
+    };
+    const damaged = turnNeon(singleHit, "right");
+    expect(damaged.player).toEqual({ x: 5, y: 4 });
+    expect(damaged.lives).toBe(1);
+    expect(damaged.enemies).toHaveLength(0);
+    expect(damaged.phase).toBe("playing");
+
+    const lethal: NeonState = {
+      ...damaged,
+      lives: 1,
+      player: { x: 4, y: 4 },
+      enemies: [{ id: 92, x: 6, y: 4 }],
+    };
+    const lost = turnNeon(lethal, "right");
+    expect(lost.lives).toBe(0);
+    expect(lost.phase).toBe("lost");
+
+    const atUpgrade: NeonState = { ...base, phase: "upgrade", lives: 6, enemies: [] };
+    expect(choosePower(atUpgrade, "shield").lives).toBe(6);
+    expect(choosePower({ ...atUpgrade, lives: 4 }, "shield").lives).toBe(5);
+  });
 });
