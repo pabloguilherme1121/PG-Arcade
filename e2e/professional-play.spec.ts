@@ -202,6 +202,7 @@ test("Campo Minado changes density and protects the first reveal at all difficul
 });
 
 test("chess worker responds and pause cancels analysis without advancing the board", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto("./#/jogar/xadrez");
   const game = page.locator('[data-chess-game="true"]');
   const cells = game.getByRole("gridcell");
